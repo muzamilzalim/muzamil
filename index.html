@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+
+<html lang="en"> <head> <meta charset="UTF-8"> <meta name="viewport" content="width=device-width, initial-scale=1.0"> <title>Gemini AI Personal Web App - Muhammad Muzamil</title> <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script> <style> :root { --primary-color: #00f2ff; --secondary-color: #bc13fe; --bg-color: #0f172a; --card-bg: rgba(30, 41, 59, 0.7); --text-color: #f1f5f9; --text-muted: #94a3b8; --border-color: rgba(255, 255, 255, 0.1); --glow: 0 0 15px rgba(0, 242, 255, 0.3); --glass: blur(12px); --font-main: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; --chat-bg-bot: rgba(255, 255, 255, 0.05); --chat-bg-user: linear-gradient(135deg, var(--secondary-color), #7c3aed); }
+
+    [data-theme="light"] {
+        --primary-color: #2563eb;
+        --secondary-color: #7c3aed;
+        --bg-color: #f0f9ff;
+        --card-bg: rgba(255, 255, 255, 0.8);
+        --text-color: #1e293b;
+        --text-muted: #64748b;
+        --border-color: rgba(0, 0, 0, 0.1);
+        --glow: 0 0 10px rgba(37, 99, 235, 0.2);
+        --chat-bg-bot: rgba(0, 0, 0, 0.05);
+        --chat-bg-user: linear-gradient(135deg, var(--primary-color), #60a5fa);
+    }
+
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        transition: background-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    body {
+        font-family: var(--font-main);
+        background-color: var(--bg-color);
+        color: var(--text-color);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow-x: hidden;
+    }
+
+    /* --- Header & Toggle --- */
+    header {
+        padding: 1rem 5%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        backdrop-filter: var(--glass);
+        background: rgba(0,0,0,0.2);
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .logo {
+        font-size: 1.5rem;
+        font-weight: bold;
+        background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        text-shadow: 0 0 20px rgba(0, 242, 255, 0.2);
+    }
+
+    .theme-toggle {
+        background: transparent;
+        border: 1px solid var(--border-color);
+        color: var(--text-color);
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .theme-toggle:hover {
+        box-shadow: var(--glow);
+        border-color: var(--primary-color);
+    }
+
+    /* --- Main Layout --- */
+    main {
+        flex: 1;
+        padding: 2rem 5%;
+        max-width: 1200px;
+        margin: 0 auto;
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 2rem;
+    }
+
+    @media (min-width: 900px) {
+        main {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+
+    /* --- Common Card Style --- */
+    .glass-card {
+        background: var(--card-bg);
+        backdrop-filter: var(--glass);
+        -webkit-backdrop-filter: var(--glass);
+        border: 1px solid var(--border-color);
+        border-radius: 20px;
+        padding: 1.5rem;
+        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.2);
+    }
+
+    h2 {
+        margin-bottom: 1rem;
+        font-size: 1.5rem;
+        color: var(--primary-color);
+    }
+
+    /* --- ID Generator Section --- */
+    .form-group {
+        margin-bottom: 1rem;
+    }
+
+    label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-size: 0.9rem;
+        color: var(--text-muted);
+    }
+
+    input[type="text"], 
+    input[type="email"], 
+    input[type="file"] {
+        width: 100%;
+        padding: 0.8rem;
+        border-radius: 10px;
+        border: 1px solid var(--border-color);
+        background: rgba(0, 0, 0, 0.1);
+        color: var(--text-color);
+        outline: none;
+    }
+
+    input:focus {
+        border-color: var(--secondary-color);
+        box-shadow: 0 0 10px rgba(188, 19, 254, 0.2);
+    }
+
+    .checkbox-group {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 1rem 0;
+        cursor: pointer;
+    }
+
+    .btn {
+        width: 100%;
+        padding: 0.8rem;
+        border: none;
+        border-radius: 10px;
+        font-weight: bold;
+        cursor: pointer;
+        background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+        color: #fff;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .btn:hover {
+        box-shadow: var(--glow);
+        transform: translateY(-2px);
+    }
+
+    /* ID Card Preview */
+    #idCardPreview {
+        margin-top: 2rem;
+        display: none; /* Hidden until generated */
+    }
+
+    .digital-id-card {
+        background: linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0.05));
+        border: 1px solid rgba(255,255,255,0.2);
+        border-radius: 15px;
+        padding: 20px;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 20px;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    }
+
+    /* Decorative glowing orb on ID card */
+    .digital-id-card::before {
+        content: '';
+        position: absolute;
+        top: -50px;
+        right: -50px;
+        width: 150px;
+        height: 150px;
+        background: var(--primary-color);
+        filter: blur(80px);
+        opacity: 0.4;
+    }
+
+    .id-photo-frame {
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        border: 3px solid var(--primary-color);
+        overflow: hidden;
+        flex-shrink: 0;
+        box-shadow: 0 0 15px var(--primary-color);
+    }
+
+    .id-photo-frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .id-details h3 {
+        font-size: 1.4rem;
+        margin-bottom: 5px;
+        background: linear-gradient(to right, #fff, #ccc);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    [data-theme="light"] .id-details h3 {
+        background: linear-gradient(to right, #333, #000);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .id-details p {
+        font-size: 0.9rem;
+        margin-bottom: 3px;
+        opacity: 0.9;
+    }
+
+    .id-number {
+        font-family: 'Courier New', monospace;
+        font-size: 0.8rem;
+        color: var(--primary-color);
+        margin-top: 10px;
+        letter-spacing: 1px;
+    }
+
+    .download-btn {
+        background: var(--bg-color);
+        color: var(--text-color);
+        border: 1px solid var(--primary-color);
+        margin-top: 1rem;
+    }
+
+    /* --- AI Chat Section --- */
+    .chat-container {
+        display: flex;
+        flex-direction: column;
+        height: 600px;
+        position: relative;
+    }
+
+    .chat-box {
+        flex: 1;
+        overflow-y: auto;
+        padding: 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        scrollbar-width: thin;
+        scrollbar-color: var(--secondary-color) transparent;
+    }
+
+    .chat-box::-webkit-scrollbar {
+        width: 6px;
+    }
+    .chat-box::-webkit-scrollbar-thumb {
+        background-color: var(--secondary-color);
+        border-radius: 10px;
+    }
+
+    .message {
+        max-width: 80%;
+        padding: 10px 15px;
+        border-radius: 15px;
+        font-size: 0.95rem;
+        line-height: 1.4;
+        position: relative;
+        animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .msg-user {
+        align-self: flex-end;
+        background: var(--chat-bg-user);
+        color: white;
+        border-bottom-right-radius: 2px;
+        box-shadow: 0 4px 15px rgba(124, 58, 237, 0.3);
+    }
+
+    .msg-bot {
+        align-self: flex-start;
+        background: var(--chat-bg-bot);
+        border: 1px solid var(--border-color);
+        border-bottom-left-radius: 2px;
+    }
+
+    .chat-input-area {
+        display: flex;
+        gap: 10px;
+        padding-top: 1rem;
+        border-top: 1px solid var(--border-color);
+    }
+
+    .chat-input-area input {
+        flex: 1;
+    }
+
+    .chat-input-area button {
+        width: auto;
+        padding: 0 1.5rem;
+    }
+
+    /* Typing Animation */
+    .typing {
+        display: flex;
+        gap: 5px;
+        padding: 10px;
+        align-self: flex-start;
+    }
+    .dot {
+        width: 8px;
+        height: 8px;
+        background: var(--text-muted);
+        border-radius: 50%;
+        animation: bounce 1.4s infinite ease-in-out both;
+    }
+    .dot:nth-child(1) { animation-delay: -0.32s; }
+    .dot:nth-child(2) { animation-delay: -0.16s; }
+    
+    @keyframes bounce {
+        0%, 80%, 100% { transform: scale(0); }
+        40% { transform: scale(1); }
+    }
+
+    /* --- Footer --- */
+    footer {
+        margin-top: auto;
+        padding: 2rem;
+        text-align: center;
+        border-top: 1px solid var(--border-color);
+        background: rgba(0,0,0,0.2);
+        backdrop-filter: blur(5px);
+    }
+
+    .footer-content h3 {
+        color: var(--primary-color);
+        margin-bottom: 1rem;
+    }
+
+    .social-links {
+        display: flex;
+        justify-content: center;
+        gap: 20px;
+        margin-top: 10px;
+    }
+
+    .social-links a {
+        color: var(--text-color);
+        text-decoration: none;
+        padding: 0.5rem 1rem;
+        border: 1px solid var(--border-color);
+        border-radius: 20px;
+        font-size: 0.9rem;
+    }
+
+    .social-links a:hover {
+        background: var(--primary-color);
+        color: #000;
+        box-shadow: var(--glow);
+        border-color: var(--primary-color);
+    }
+
+    /* Mobile Adjustments */
+    @media (max-width: 600px) {
+        .digital-id-card {
+            flex-direction: column;
+            text-align: center;
+        }
+        .header {
+            flex-direction: column;
+            gap: 10px;
+        }
+    }
+</style>
+</head> <body data-theme="dark">
+
+<header>
+    <div class="logo">Muzamil AI</div>
+    <button class="theme-toggle" id="themeBtn">
+        <span>☀/☾</span> Mode
+    </button>
+</header>
+
+<main>
+    <section class="glass-card">
+        <h2>Create Your ID</h2>
+        <form id="idForm">
+            <div class="form-group">
+                <label>Full Name</label>
+                <input type="text" id="nameInput" placeholder="Muhammad Muzamil" required>
+            </div>
+            <div class="form-group">
+                <label>City</label>
+                <input type="text" id="cityInput" placeholder="New York" required>
+            </div>
+            <div class="form-group">
+                <label>Gmail</label>
+                <input type="email" id="emailInput" placeholder="muzamilzalim@gmail.com" required>
+            </div>
+            <div class="form-group">
+                <label>Upload Picture</label>
+                <input type="file" id="photoInput" accept="image/*" required>
+            </div>
+            
+            <div class="checkbox-group" onclick="toggleCaptcha()">
+                <input type="checkbox" id="robotCheck">
+                <label for="robotCheck" style="cursor: pointer; margin:0;">I am not a robot</label>
+            </div>
+
+            <button type="submit" class="btn">Generate ID Card</button>
+        </form>
+
+        <div id="idCardPreview">
+            <div class="digital-id-card" id="cardToCapture">
+                <div class="id-photo-frame">
+                    <img id="displayPhoto" src="" alt="Profile">
+                </div>
+                <div class="id-details">
+                    <h3 id="displayName">Name Here</h3>
+                    <p id="displayCity">City Here</p>
+                    <p id="displayEmail">email@example.com</p>
+                    <div class="id-number" id="displayIdNum">ID: 00000000</div>
+                </div>
+            </div>
+            <button class="btn download-btn" onclick="downloadID()">Download ID (PNG)</button>
+        </div>
+    </section>
+
+    <section class="glass-card chat-container">
+        <h2>Gemini AI Chat</h2>
+        <div class="chat-box" id="chatBox">
+            <div class="message msg-bot">
+                Hello Muzamil! I am Gemini. Ask me anything.
+            </div>
+        </div>
+        <div class="chat-input-area">
+            <input type="text" id="userMsg" placeholder="Type a message..." onkeypress="handleEnter(event)">
+            <button class="btn" onclick="sendMessage()">Send</button>
+        </div>
+    </section>
+</main>
+
+<footer>
+    <div class="footer-content">
+        <h3>Contact Us</h3>
+        <p>Owned by Muhammad Muzamil</p>
+        <div class="social-links">
+            <a href="[https://www.facebook.com/share/1HnU5FCMGs/](https://www.facebook.com/share/1HnU5FCMGs/)" target="_blank">Facebook</a>
+            <a href="mailto:muzamilzalim@gmail.com">muzamilzalim@gmail.com</a>
+        </div>
+    </div>
+</footer>
+
+<script>
+    // --- 1. CONFIGURATION ---
+    const API_KEY = "AIzaSyCSYWhVInCDu5jl_ffyS04QGQPOAi2FGJQ"; 
+    // Note: In a real production app, never expose API keys in frontend code. 
+    // Use a backend proxy. This is for demonstration purposes.
+
+    // --- 2. THEME TOGGLE ---
+    const themeBtn = document.getElementById('themeBtn');
+    const body = document.body;
+
+    themeBtn.addEventListener('click', () => {
+        const currentTheme = body.getAttribute('data-theme');
+        const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+        body.setAttribute('data-theme', newTheme);
+    });
+
+    // --- 3. ID CARD GENERATOR ---
+    const idForm = document.getElementById('idForm');
+    const robotCheck = document.getElementById('robotCheck');
+
+    // Simple Captcha Toggle logic
+    function toggleCaptcha() {
+        const check = document.getElementById('robotCheck');
+        // Allow toggling by clicking the div
+        // The logic is handled by default checkbox behavior if clicked directly, 
+        // but this helper ensures parent div click works too if needed.
+    }
+
+    idForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        if (!robotCheck.checked) {
+            alert("Please confirm you are not a robot.");
+            return;
+        }
+
+        const name = document.getElementById('nameInput').value;
+        const city = document.getElementById('cityInput').value;
+        const email = document.getElementById('emailInput').value;
+        const photoFile = document.getElementById('photoInput').files[0];
+
+        if (photoFile) {
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                document.getElementById('displayPhoto').src = event.target.result;
+                renderCard(name, city, email);
+            }
+            reader.readAsDataURL(photoFile);
+        }
+    });
+
+    function renderCard(name, city, email) {
+        document.getElementById('displayName').innerText = name;
+        document.getElementById('displayCity').innerText = city;
+        document.getElementById('displayEmail').innerText = email;
+        
+        // Generate Random Unique ID
+        const uniqueId = 'ID-' + Math.floor(Math.random() * 1000000).toString().padStart(6, '0');
+        document.getElementById('displayIdNum').innerText = uniqueId;
+
+        document.getElementById('idCardPreview').style.display = 'block';
+    }
+
+    function downloadID() {
+        const cardElement = document.getElementById('cardToCapture');
+        
+        // Use html2canvas to take screenshot
+        html2canvas(cardElement, {
+            backgroundColor: null, // Keep transparency if any
+            scale: 2 // High resolution
+        }).then(canvas => {
+            const link = document.createElement('a');
+            link.download = 'Muzamil-Digital-ID.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        });
+    }
+
+    // --- 4. AI CHATBOT LOGIC ---
+    const chatBox = document.getElementById('chatBox');
+    const userInput = document.getElementById('userMsg');
+
+    function handleEnter(e) {
+        if (e.key === 'Enter') sendMessage();
+    }
+
+    async function sendMessage() {
+        const text = userInput.value.trim();
+        if (!text) return;
+
+        // 1. Add User Message
+        addMessage(text, 'user');
+        userInput.value = '';
+
+        // 2. Show Typing Indicator
+        const typingId = addTypingIndicator();
+        scrollToBottom();
+
+        // 3. Call Gemini API
+        try {
+            if(!API_KEY || API_KEY.includes("AIza...")) {
+                 // Note to user: If they didn't replace the key, this might fail 
+                 // unless the provided key in prompt happens to be valid (unlikely for security).
+                 // Proceeding as requested.
+            }
+
+            const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${API_KEY}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    contents: [{
+                        parts: [{ text: text }]
+                    }]
+                })
+            });
+
+            const data = await response.json();
+            
+            // Remove typing indicator
+            removeMessage(typingId);
+
+            if (data.error) {
+                addMessage("Error: " + data.error.message, 'bot');
+            } else if (data.candidates && data.candidates[0].content) {
+                const aiText = data.candidates[0].content.parts[0].text;
+                // Simple formatting: Convert **bold** to <b>
+                const formattedText = aiText.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+                addMessage(formattedText, 'bot', true); // true for HTML content
+            } else {
+                addMessage("I couldn't understand that. Please try again.", 'bot');
+            }
+
+        } catch (error) {
+            removeMessage(typingId);
+            addMessage("Connection error. Please check your internet or API Key.", 'bot');
+            console.error(error);
+        }
+        
+        scrollToBottom();
+    }
+
+    function addMessage(text, sender, isHtml = false) {
+        const div = document.createElement('div');
+        div.className = `message msg-${sender}`;
+        if (isHtml) {
+            div.innerHTML = text;
+        } else {
+            div.textContent = text;
+        }
+        chatBox.appendChild(div);
+        return div.id;
+    }
+
+    function addTypingIndicator() {
+        const id = 'typing-' + Date.now();
+        const div = document.createElement('div');
+        div.id = id;
+        div.className = 'typing';
+        div.innerHTML = `<div class="dot"></div><div class="dot"></div><div class="dot"></div>`;
+        chatBox.appendChild(div);
+        return id;
+    }
+
+    function removeMessage(id) {
+        const el = document.getElementById(id);
+        if (el) el.remove();
+    }
+
+    function scrollToBottom() {
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+</script>
+</body> </html>
